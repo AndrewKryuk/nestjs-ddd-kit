@@ -4,6 +4,7 @@ import { logLevelToMethod } from '../utils/log-level-to-method';
 import { ILogOptions } from '../../domain/interfaces/log-options.interface';
 import { redactMetadataKey } from '../../domain/tokens/logging.tokens';
 import { isPromiseLike } from '../utils/is-promise-like';
+import { convertBigIntToString } from '../utils/convert-bigint-to-string';
 
 const DEFAULT_OPTIONS: ILogOptions = {
   level: 'info',
@@ -28,9 +29,13 @@ export const Log = (options = DEFAULT_OPTIONS) => {
     const redactArray =
       Reflect.getOwnMetadata(redactMetadataKey, target, propertyName) || [];
 
-    const redact = <(object: Record<string, any>) => string>(
-      fastRedact({ paths: redactArray })
-    );
+    const redact = (obj: Record<string, any>): string => {
+      const safeObj = convertBigIntToString(obj);
+
+      const redactFn = fastRedact({ paths: redactArray });
+
+      return redactFn(safeObj);
+    };
 
     descriptor.value = function <T>(...args: unknown[]): T | PromiseLike<T> {
       const currentTime = Date.now();
